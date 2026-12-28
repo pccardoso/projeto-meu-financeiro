@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import IconeCategoria from '../componentes/IconeCategoria.vue';
 import IconeCarteira from '../componentes/IconeCarteira.vue';
 import { abrirAba, estado, irPara } from '../estado';
@@ -9,8 +9,26 @@ import type { Resumo } from '../tipos';
 const { r } = defineProps<{ r: Resumo }>();
 
 /* ---------- Sobra e anel de comprometimento ---------- */
+/* O valor "conta" até o número final quando o mês muda (respeita quem prefere menos movimento). */
+const exibido = ref(0);
+let quadro = 0;
+watch(() => r.sobra, (alvo, antes) => {
+  cancelAnimationFrame(quadro);
+  const fim = Math.abs(alvo);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { exibido.value = fim; return; }
+  const inicio = antes !== undefined && Math.sign(antes) === Math.sign(alvo) ? exibido.value : 0;
+  const t0 = performance.now(), dur = 900;
+  const passo = (t: number) => {
+    const p = Math.min((t - t0) / dur, 1);
+    exibido.value = Math.round(inicio + (fim - inicio) * (1 - (1 - p) ** 3));
+    if (p < 1) quadro = requestAnimationFrame(passo);
+  };
+  quadro = requestAnimationFrame(passo);
+}, { immediate: true });
+onBeforeUnmount(() => cancelAnimationFrame(quadro));
+
 const sobra = computed(() => {
-  const v = Math.abs(r.sobra);
+  const v = exibido.value;
   return { inteiro: Math.floor(v / 100).toLocaleString('pt-BR'), centavos: String(v % 100).padStart(2, '0') };
 });
 const ANEL = 2 * Math.PI * 52;
@@ -38,6 +56,9 @@ const fatias = computed(() => {
   });
 });
 const pct = (v: number) => (r.entrou ? Math.round((v / r.entrou) * 100) : 0);
+// Parte em foco (mouse na fatia ou na legenda): destaca a fatia e mostra o valor no centro.
+const foco = ref<string | null>(null);
+const focada = computed(() => partes.value.find((p) => p.aba === foco.value) ?? null);
 
 /* ---------- Parcelas que acabam ---------- */
 const acabando = computed(() => r.parceladas.filter((p) => p.numero === p.total));
@@ -103,17 +124,26 @@ const grafico = computed(() => {
   const area = pts.length ? `${linha} L${pts.at(-1)!.x} 100 L${pts[0].x} 100 Z` : '';
   return { pts, linha, area, n };
 });
+// Mês sob o mouse no gráfico de projeção.
+const alvo = ref<number | null>(null);
+const dica = computed(() => {
+  if (alvo.value === null) return null;
+  const i = alvo.value, p = grafico.value.pts[i], m = r.projecao[i];
+  if (!p || !m) return null;
+  const n = grafico.value.n;
+  return { ...p, mes: m.mes, valor: m.guardado, desloc: n > 1 && i === 0 ? '-18%' : n > 1 && i === n - 1 ? '-82%' : '-50%' };
+});
 const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 </script>
 
 <template>
   <div class="resumo">
     <!-- Sobra do mês -->
-    <section class="cartao heroi" :class="{ falta: r.sobra < 0 }" aria-labelledby="sobra-titulo">
+    <section class="cartao heroi" :class="r.sobra < 0 ? 'falta' : 'sobra'" aria-labelledby="sobra-titulo">
       <div class="heroi-texto">
         <p id="sobra-titulo" class="rotulo-heroi">
           {{ r.sobra < 0 ? 'Faltam' : 'Sobram' }} em {{ nomeMes(r.mes) }}
-          <span v-if="r.sobra < 0" class="selo">no vermelho</span>
+          <span class="selo"><i aria-hidden="true" />{{ r.sobra < 0 ? 'no vermelho' : 'no verde' }}</span>
         </p>
         <p class="valor" :aria-label="dinheiro(Math.abs(r.sobra))">
           <span class="moeda">R$</span><span class="grande-num inteiro">{{ sobra.inteiro }}</span><span class="grande-num centavos">,{{ sobra.centavos }}</span>
@@ -141,13 +171,18 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
         <figure class="rosca">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle class="rosca-trilho" cx="50" cy="50" r="42" />
-            <circle v-for="f in fatias" :key="f.aba" cx="50" cy="50" r="42" :style="{ stroke: `var(--${f.aba})` }"
-              :stroke-dasharray="`${f.tam} ${ROSCA}`" :stroke-dashoffset="-f.inicio" />
+            <circle v-for="f in fatias" :key="f.aba" class="fatia" :class="{ focada: foco === f.aba, apagada: foco && foco !== f.aba }" cx="50" cy="50" r="42" :style="{ stroke: `var(--${f.aba})` }"
+              :stroke-dasharray="`${f.tam} ${ROSCA}`" :stroke-dashoffset="-f.inicio"
+              @mouseenter="foco = f.aba" @mouseleave="foco = null" @click="abrirAba(f.aba)" />
           </svg>
-          <figcaption><span>Total</span><strong class="num">{{ dinheiroCurto(r.saiu) }}</strong></figcaption>
+          <figcaption :key="foco ?? 'total'">
+            <template v-if="focada"><span>{{ focada.nome }}</span><strong class="num">{{ dinheiroCurto(focada.valor) }}</strong><span class="num">{{ pct(focada.valor) }}% do que entra</span></template>
+            <template v-else><span>Total</span><strong class="num">{{ dinheiroCurto(r.saiu) }}</strong></template>
+          </figcaption>
         </figure>
         <ul class="legenda">
-          <li v-for="p in partes" :key="p.aba"><button @click="abrirAba(p.aba)">
+          <li v-for="p in partes" :key="p.aba" :class="{ apagada: foco && foco !== p.aba }"><button @click="abrirAba(p.aba)"
+            @mouseenter="foco = p.aba" @mouseleave="foco = null" @focus="foco = p.aba" @blur="foco = null">
             <i :style="{ background: `var(--${p.aba})` }" />
             <span class="leg-nome">{{ p.nome }}</span>
             <strong class="num leg-valor">{{ dinheiro(p.valor) }}</strong>
@@ -219,6 +254,7 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
       </div>
       <div class="grafico" :style="{ '--n': grafico.n }">
         <i v-for="(p, i) in r.projecao" v-show="p.mes === r.mes" :key="`d${p.mes}`" class="destaque-col" :style="{ gridColumn: i + 1 }" />
+        <i v-if="alvo !== null && r.projecao[alvo]?.mes !== r.mes" class="destaque-col sob-mouse" :style="{ gridColumn: alvo + 1 }" />
         <span v-for="(p, i) in r.projecao" :key="`v${p.mes}`" class="g-valor num" :class="{ agora: p.mes === r.mes, negativo: p.guardado < 0 }" :style="{ gridColumn: i + 1 }">{{ mil(p.guardado) }}</span>
         <div class="area">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -226,8 +262,15 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
             <path :d="grafico.area" fill="url(#grad-area)" />
             <path :d="grafico.linha" class="linha" />
           </svg>
-          <i v-for="(p, i) in grafico.pts" :key="i" class="g-ponto" :class="{ agora: r.projecao[i].mes === r.mes }" :style="{ left: `${p.x}%`, top: `${p.y}%` }" />
+          <i v-if="dica" class="g-guia" :style="{ left: `${dica.x}%`, top: `${dica.y}%` }" />
+          <i v-for="(p, i) in grafico.pts" :key="i" class="g-ponto" :class="{ agora: r.projecao[i].mes === r.mes, foco: alvo === i }" :style="{ left: `${p.x}%`, top: `${p.y}%` }" />
+          <div v-if="dica" :key="alvo ?? -1" class="g-dica" :style="{ left: `${dica.x}%`, top: `${dica.y}%`, '--desloc': dica.desloc }">
+            <span>{{ nomeMes(dica.mes) }}</span>
+            <strong class="num" :class="{ negativo: dica.valor < 0 }">{{ dinheiro(dica.valor) }}</strong>
+          </div>
         </div>
+        <i v-for="(p, i) in r.projecao" :key="`a${p.mes}`" class="g-alvo" :style="{ gridColumn: i + 1 }" aria-hidden="true"
+          @mouseenter="alvo = i" @mouseleave="alvo = null" @click="alvo = alvo === i ? null : i" />
         <span v-for="(p, i) in r.projecao" :key="`m${p.mes}`" class="g-mes" :class="{ agora: p.mes === r.mes }" :style="{ gridColumn: i + 1 }">{{ mesCurto(p.mes) }}</span>
       </div>
     </section>
@@ -269,17 +312,49 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 
 /* ---------- Herói ---------- */
 .heroi { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'texto anel' 'numeros numeros';
-  align-items: center; align-content: center; column-gap: 16px; padding: 22px;
-  background: radial-gradient(130% 120% at 100% 0%, var(--acento-suave) 0%, var(--cartao) 60%); }
+  align-items: center; align-content: center; column-gap: 16px; padding: 22px; isolation: isolate;
+  --tom: var(--positivo); --tom-2: var(--entradas);
+  background: radial-gradient(130% 120% at 100% 0%, color-mix(in srgb, var(--tom) 13%, var(--cartao)) 0%, var(--cartao) 62%);
+  box-shadow: var(--sombra), inset 0 0 0 1px color-mix(in srgb, var(--tom) 22%, transparent); }
+.heroi.falta { --tom: var(--negativo); --tom-2: var(--gastos); animation: alerta 2.8s ease-in-out infinite; }
+
+/* Aurora: manchas de cor que flutuam devagar atrás do conteúdo */
+.heroi::before { content: ''; position: absolute; inset: -45%; z-index: -1; pointer-events: none; filter: blur(28px);
+  background:
+    radial-gradient(28% 32% at 28% 32%, color-mix(in srgb, var(--tom) 30%, transparent), transparent 70%),
+    radial-gradient(24% 28% at 72% 62%, color-mix(in srgb, var(--tom-2) 22%, transparent), transparent 70%),
+    radial-gradient(20% 22% at 55% 20%, color-mix(in srgb, var(--tom) 18%, transparent), transparent 70%);
+  animation: aurora 16s ease-in-out infinite alternate; }
+.falta::before { animation-duration: 9s; }
+/* Brilho: uma faixa de luz que atravessa o card de tempos em tempos */
+.heroi::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--tom) 16%, transparent) 50%, transparent);
+  transform: translateX(-120%) skewX(-12deg); animation: brilho 7s 1s ease-in-out infinite; }
+@keyframes aurora {
+  0% { transform: translate(-6%, -4%) rotate(0deg) scale(1); }
+  50% { transform: translate(5%, 3%) rotate(20deg) scale(1.12); }
+  100% { transform: translate(8%, -5%) rotate(40deg) scale(1.04); }
+}
+@keyframes brilho { 0%, 55% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(340%) skewX(-12deg); } }
+@keyframes alerta {
+  0%, 100% { box-shadow: var(--sombra), inset 0 0 0 1px color-mix(in srgb, var(--tom) 22%, transparent), 0 0 0 0 color-mix(in srgb, var(--tom) 0%, transparent); }
+  50% { box-shadow: var(--sombra), inset 0 0 0 1px color-mix(in srgb, var(--tom) 45%, transparent), 0 0 26px -4px color-mix(in srgb, var(--tom) 40%, transparent); }
+}
+
 .heroi-texto { grid-area: texto; min-width: 0; }
 .rotulo-heroi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--suave); font-weight: 550; font-size: .92rem; }
 .rotulo-heroi::first-letter { text-transform: uppercase; }
-.selo { padding: 2px 9px; border-radius: 99px; font-size: .75rem; font-weight: 650; color: var(--negativo); background: color-mix(in srgb, var(--negativo) 12%, transparent); }
+.selo { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; font-size: .75rem; font-weight: 650;
+  color: var(--tom); background: color-mix(in srgb, var(--tom) 13%, transparent); }
+.selo i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulsar 1.8s ease-out infinite; }
+@keyframes pulsar { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tom) 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .heroi, .heroi::before, .heroi::after, .selo i { animation: none; } }
 .valor { display: flex; align-items: baseline; margin-top: 6px; line-height: 1; }
 .moeda { font-size: 1.1rem; font-weight: 600; color: var(--suave); margin-right: 6px; align-self: flex-start; margin-top: .5em; }
 .inteiro { font-size: clamp(2.8rem, 13vw, 4rem); }
 .centavos { font-size: clamp(1.3rem, 5.5vw, 1.7rem); color: var(--suave); }
-.falta .inteiro, .falta .centavos { color: var(--negativo); }
+.inteiro { color: var(--tom); }
+.centavos { color: color-mix(in srgb, var(--tom) 70%, var(--suave)); }
 .numeros { grid-area: numeros; display: grid; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--linha); }
 .numeros div { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
 .numeros dt { display: flex; align-items: center; gap: 8px; color: var(--suave); white-space: nowrap; }
@@ -294,6 +369,12 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 .anel-dentro { stroke: var(--acento); animation: desenhar .9s cubic-bezier(.2, .8, .2, 1) both; }
 .anel-passou { stroke: var(--negativo); animation: desenhar .9s .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes desenhar { from { stroke-dasharray: 0 999; } }
+.anel svg { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.anel:hover svg { transform: rotate(-90deg) scale(1.06); }
+.anel circle { transition: filter .3s; }
+.anel:hover .anel-dentro { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--acento) 55%, transparent)); }
+.anel:hover .anel-passou { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--negativo) 55%, transparent)); }
+.anel figcaption { pointer-events: none; }
 .anel figcaption { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.1; }
 .anel strong { font-size: 1.35rem; font-weight: 660; letter-spacing: -.03em; }
 .anel span { font-size: .68rem; color: var(--suave); }
@@ -304,8 +385,15 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 .rosca svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .rosca circle { fill: none; stroke-width: 13; }
 .rosca-trilho { stroke: var(--trilho); }
-.rosca figcaption { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.15; }
+.fatia { cursor: pointer; transition: stroke-width .3s cubic-bezier(.2, .8, .2, 1), opacity .25s, filter .3s; }
+.fatia.focada { stroke-width: 17; filter: brightness(1.08) saturate(1.1); }
+.fatia.apagada { opacity: .3; }
+.rosca figcaption { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.15; pointer-events: none;
+  animation: surgir .25s ease-out; }
 .rosca figcaption span { font-size: .7rem; color: var(--suave); }
+.legenda li { transition: opacity .25s; }
+.legenda li.apagada { opacity: .45; }
+@keyframes surgir { from { opacity: 0; transform: scale(.92); } }
 .rosca figcaption strong { font-size: .98rem; font-weight: 650; letter-spacing: -.02em; }
 .legenda { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .legenda button { display: grid; grid-template-columns: 10px 1fr auto; grid-template-areas: 'c n p' 'c v v'; align-items: center; column-gap: 10px;
@@ -350,6 +438,20 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 .linha { fill: none; stroke: var(--acento); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .g-ponto { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--cartao); border: 2px solid var(--acento); }
 .g-ponto.agora { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--acento); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 22%, transparent); }
+.g-ponto { transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s; }
+.g-ponto.foco { z-index: 2; transform: scale(1.5); background: var(--acento); box-shadow: 0 0 0 5px color-mix(in srgb, var(--acento) 20%, transparent); }
+.destaque-col.sob-mouse { background: color-mix(in srgb, var(--acento-suave) 55%, transparent); animation: surgir-col .2s ease-out; }
+@keyframes surgir-col { from { opacity: 0; } }
+.g-alvo { grid-row: 1 / -1; z-index: 2; cursor: crosshair; }
+.g-guia { position: absolute; bottom: 0; width: 0; border-left: 1.5px dashed color-mix(in srgb, var(--acento) 55%, transparent); pointer-events: none; animation: surgir-col .2s ease-out; }
+.g-dica { position: absolute; z-index: 3; display: grid; gap: 1px; padding: 7px 11px; border-radius: 12px; white-space: nowrap; pointer-events: none;
+  background: var(--cartao); box-shadow: var(--sombra-alta), inset 0 0 0 1px var(--linha);
+  transform: translate(var(--desloc), calc(-100% - 14px)); animation: dica .22s cubic-bezier(.2, .8, .2, 1); }
+.g-dica span { font-size: .72rem; color: var(--suave); }
+.g-dica span::first-letter { text-transform: uppercase; }
+.g-dica strong { font-size: .95rem; font-weight: 660; }
+.g-dica strong.negativo { color: var(--negativo); }
+@keyframes dica { from { opacity: 0; transform: translate(var(--desloc), calc(-100% - 6px)); } }
 
 /* ---------- Comparação ---------- */
 .insights ul { display: grid; gap: 12px; }
@@ -393,7 +495,20 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 .cat-pct { font-size: .8rem; color: var(--suave); }
 .categorias strong { font-weight: 600; min-width: 92px; text-align: right; }
 .barra { grid-column: 2 / -1; height: 6px; border-radius: 3px; background: var(--trilho); overflow: hidden; }
-.barra i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--acento), color-mix(in srgb, var(--acento) 55%, var(--entradas))); transition: width .35s ease; }
+.barra i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--acento), color-mix(in srgb, var(--acento) 55%, var(--entradas))); transition: width .35s ease, filter .25s; }
+.categorias li { padding: 6px 8px; margin: -6px -8px; border-radius: 14px; transition: background .2s; }
+.categorias li:hover { background: color-mix(in srgb, var(--trilho) 70%, transparent); }
+.cat-icone, .barra { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.categorias li:hover .cat-icone { transform: scale(1.1) rotate(-4deg); }
+.categorias li:hover .barra { transform: scaleY(1.5); }
+.categorias li:hover .barra i { filter: brightness(1.12) saturate(1.15); }
+.mm-barra i, .mc-barra i { transition: filter .25s; }
+.mini-metas li button:hover .mm-barra i, .mini-carteiras li button:hover .mc-barra i { filter: brightness(1.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .anel svg, .fatia, .g-ponto, .cat-icone, .barra { transition: none; }
+  .g-dica, .g-guia, .rosca figcaption, .destaque-col.sob-mouse { animation: none; }
+}
 
 /* ---------- Tablet ---------- */
 @media (min-width: 720px) {

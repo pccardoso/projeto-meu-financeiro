@@ -7,7 +7,7 @@
 :root {
   --fundo: #f4f6fa; --cartao: #ffffff; --tinta: #0f172a; --suave: #64748b; --linha: #e6e9f0; --trilho: #eef1f6;
   --acento: #3263f5; --acento-forte: #2350d8; --acento-suave: #ebf0ff; --sobre-acento: #ffffff;
-  --fixas: #3263f5; --parceladas: #8b6cf6; --gastos: #f0a033; --entradas: #14a8cf; --negativo: #e5484d;
+  --fixas: #3263f5; --parceladas: #8b6cf6; --gastos: #f0a033; --entradas: #14a8cf; --negativo: #e5484d; --positivo: #16a34a;
   --sombra: 0 1px 2px rgb(15 23 42 / .04), 0 4px 16px -6px rgb(15 23 42 / .08);
   --sombra-alta: 0 2px 4px rgb(15 23 42 / .04), 0 20px 40px -16px rgb(15 23 42 / .22);
   --fonte: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -20,7 +20,7 @@
   color-scheme: dark;
   --fundo: #0a0e17; --cartao: #121826; --tinta: #eef2f9; --suave: #94a0b4; --linha: #1f2838; --trilho: #1a2231;
   --acento: #6b8bff; --acento-forte: #86a0ff; --acento-suave: #18223d; --sobre-acento: #0a0e17;
-  --fixas: #6b8bff; --parceladas: #a68cff; --gastos: #f5b65a; --entradas: #47c6e8; --negativo: #ff7b80;
+  --fixas: #6b8bff; --parceladas: #a68cff; --gastos: #f5b65a; --entradas: #47c6e8; --negativo: #ff7b80; --positivo: #4ade80;
   --sombra: 0 1px 0 rgb(255 255 255 / .02) inset, 0 4px 16px -6px rgb(0 0 0 / .5);
   --sombra-alta: 0 24px 48px -16px rgb(0 0 0 / .7);
 }
