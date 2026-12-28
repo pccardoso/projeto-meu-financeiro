@@ -1,0 +1,82 @@
+# CI em todo push e pull request; CD (deploy no Coolify) só em push no main com o CI verde.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (testes)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: api/package-lock.json }
+      - run: npm ci
+      - run: npm test
+
+  web:
+    name: Web (tipos e build)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy no Coolify
+    needs: [api, web, docker]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Disparar deploy
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+        run: |
+          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_APP_UUID" ]; then
+            echo "::error::Configure os secrets COOLIFY_URL e COOLIFY_TOKEN e a variável COOLIFY_APP_UUID no ambiente production."
+            exit 1
+          fi
+          resposta=$(curl -fsS -X POST "$COOLIFY_URL/api/v1/deploy" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"uuid\":\"$COOLIFY_APP_UUID\"}")
+          echo "$resposta"
+          deploy=$(echo "$resposta" | jq -r '.deployments[0].deployment_uuid')
+          [ -n "$deploy" ] && [ "$deploy" != "null" ] || { echo "::error::Coolify não aceitou o deploy"; exit 1; }
+          for i in $(seq 1 60); do
+            status=$(curl -fsS "$COOLIFY_URL/api/v1/deployments/$deploy" -H "Authorization: Bearer $COOLIFY_TOKEN" | jq -r .status)
+            echo "status: $status"
+            case "$status" in
+              finished) exit 0 ;;
+              failed|cancelled*) echo "::error::Deploy terminou como $status"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Deploy demorou mais de 10 minutos"; exit 1
