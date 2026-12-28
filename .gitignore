@@ -1,0 +1,20 @@
+# Dependências e builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Segredos e dados pessoais: nunca vão para o Git
+.env
+.env.*
+!.env.example
+api/seed/dados.json
+*.dump
+*.sql.gz
+
+# Sistema e editores
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports: ["${PORTA:-3000}:3000"]
+    environment:
+      DATABASE_URL: postgres://controle:${DB_SENHA:?defina DB_SENHA no .env}@db:5432/controle
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      USUARIO_NOME: ${USUARIO_NOME:-}
+      USUARIO_EMAIL: ${USUARIO_EMAIL:-}
+      USUARIO_SENHA: ${USUARIO_SENHA:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      PROXIES: ${PROXIES:-1}
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: controle, POSTGRES_PASSWORD: "${DB_SENHA}", POSTGRES_DB: controle }
+    volumes: ["dados:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U controle"], interval: 5s, retries: 10 }
+volumes: { dados: {} }

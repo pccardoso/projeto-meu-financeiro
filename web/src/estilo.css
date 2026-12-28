@@ -1,0 +1,80 @@
+/*
+  Direção: calma e clara, no espírito dos apps de finanças premiados (Copilot, Monarch).
+  Branco com um azul vivo como único destaque. Os três destinos do dinheiro têm cor própria:
+  fixas azul, parceladas lilás, dia a dia mel. Vermelho só quando o mês fica negativo.
+  Grade "bento" nas telas grandes: o tamanho do bloco diz a importância.
+*/
+:root {
+  --fundo: #f4f6fa; --cartao: #ffffff; --tinta: #0f172a; --suave: #64748b; --linha: #e6e9f0; --trilho: #eef1f6;
+  --acento: #3263f5; --acento-forte: #2350d8; --acento-suave: #ebf0ff; --sobre-acento: #ffffff;
+  --fixas: #3263f5; --parceladas: #8b6cf6; --gastos: #f0a033; --entradas: #14a8cf; --negativo: #e5484d;
+  --sombra: 0 1px 2px rgb(15 23 42 / .04), 0 4px 16px -6px rgb(15 23 42 / .08);
+  --sombra-alta: 0 2px 4px rgb(15 23 42 / .04), 0 20px 40px -16px rgb(15 23 42 / .22);
+  --fonte: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --raio: 20px;
+  --lateral: 0px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0a0e17; --cartao: #121826; --tinta: #eef2f9; --suave: #94a0b4; --linha: #1f2838; --trilho: #1a2231;
+    --acento: #6b8bff; --acento-forte: #86a0ff; --acento-suave: #18223d; --sobre-acento: #0a0e17;
+    --fixas: #6b8bff; --parceladas: #a68cff; --gastos: #f5b65a; --entradas: #47c6e8; --negativo: #ff7b80;
+    --sombra: 0 1px 0 rgb(255 255 255 / .02) inset, 0 4px 16px -6px rgb(0 0 0 / .5);
+    --sombra-alta: 0 24px 48px -16px rgb(0 0 0 / .7);
+  }
+}
+@media (min-width: 720px) { :root { --lateral: 88px; } }
+@media (min-width: 1120px) { :root { --lateral: 248px; } }
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--fundo); color: var(--tinta); font: 15.5px/1.5 var(--fonte); -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+body { min-height: 100dvh; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; font-weight: 650; }
+h2 { font-size: 1.05rem; font-weight: 620; letter-spacing: -0.015em; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
+:focus-visible { outline: 2.5px solid var(--acento); outline-offset: 2px; border-radius: 10px; }
+ul, ol { list-style: none; padding: 0; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grande-num { font-weight: 640; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.suave { color: var(--suave); }
+.negativo { color: var(--negativo); } .positivo { color: var(--acento); }
+.erro { color: var(--negativo); font-weight: 550; }
+
+.tela { width: 100%; max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 116px); }
+@media (min-width: 720px) {
+  .tela { width: auto; max-width: none; margin: 0 0 0 var(--lateral); padding: 28px max(28px, (100vw - var(--lateral) - 900px) / 2) 56px; }
+}
+@media (min-width: 1120px) {
+  .tela { padding: 32px max(40px, (100vw - var(--lateral) - 1200px) / 2) 64px; }
+}
+
+.cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 20px; box-shadow: var(--sombra); }
+.cartao-topo h2 { flex: 1; min-width: 0; }
+.cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.link { white-space: nowrap; flex: none; min-height: 36px; padding: 0 4px; font-size: .9rem; font-weight: 560; color: var(--acento); border-radius: 8px; }
+.link:hover { color: var(--acento-forte); }
+
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px; border-radius: 14px;
+  background: var(--acento); color: var(--sobre-acento); font-weight: 600; width: 100%; transition: background .15s, transform .1s, opacity .15s; }
+.botao:hover:not(:disabled) { background: var(--acento-forte); }
+.botao:active:not(:disabled) { transform: scale(.985); }
+.botao:disabled { opacity: .5; cursor: default; }
+.botao.simples { background: var(--cartao); color: var(--tinta); border: 1px solid var(--linha); box-shadow: var(--sombra); }
+.botao.simples:hover:not(:disabled) { background: var(--trilho); }
+.botao.perigo { background: transparent; color: var(--negativo); box-shadow: none; }
+.botao.perigo:hover:not(:disabled) { background: color-mix(in srgb, var(--negativo) 9%, transparent); }
+
+.campo { display: grid; gap: 7px; }
+.campo > span { font-weight: 560; font-size: .9rem; }
+.campo small { color: var(--suave); font-size: .84rem; line-height: 1.45; }
+.campo input, .campo select { width: 100%; min-width: 0; min-height: 50px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 14px; background: var(--cartao);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04); transition: border-color .15s, box-shadow .15s; }
+.campo input:hover, .campo select:hover { border-color: color-mix(in srgb, var(--suave) 45%, var(--linha)); }
+.campo input:focus, .campo select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 4px var(--acento-suave); }
+
+.icone { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

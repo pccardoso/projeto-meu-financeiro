@@ -1,0 +1,22 @@
+{
+  "config": { "mesInicial": "2027-01", "guardado": 500000, "guardadoMes": "2027-01", "estimativaDiaADia": 60000 },
+  "salarios": [{ "aPartirDe": "2027-01", "valor": 450000 }],
+  "fixas": [
+    { "id": 1, "nome": "Aluguel", "categoria": "Moradia", "valor": 120000, "inicio": "2027-01", "fim": null },
+    { "id": 2, "nome": "Internet", "categoria": "Comunicação", "valor": 9990, "inicio": "2027-01", "fim": null },
+    { "id": 3, "nome": "Energia", "categoria": "Moradia", "valor": 18000, "inicio": "2027-01", "fim": null },
+    { "id": 4, "nome": "Streaming", "categoria": "Assinaturas", "valor": 3990, "inicio": "2027-01", "fim": null }
+  ],
+  "ajustes": [],
+  "parceladas": [
+    { "id": 1, "nome": "Notebook", "loja": "Loja exemplo", "categoria": "Eletrônicos", "mesRef": "2027-01", "parcela": 3, "total": 10, "valorFatura": 35000, "minhaParte": 100 },
+    { "id": 2, "nome": "Geladeira", "loja": "Loja exemplo", "categoria": "Casa", "mesRef": "2027-01", "parcela": 5, "total": 6, "valorFatura": 42000, "minhaParte": 50 },
+    { "id": 3, "nome": "Tênis", "loja": "Loja exemplo", "categoria": "Vestuário", "mesRef": "2027-01", "parcela": 1, "total": 3, "valorFatura": 13300, "minhaParte": 100 }
+  ],
+  "gastos": [
+    { "id": 1, "mes": "2027-01", "data": "2027-01-04", "descricao": "Mercado", "categoria": "Supermercado", "valor": 28750 },
+    { "id": 2, "mes": "2027-01", "data": "2027-01-09", "descricao": "Lanche", "categoria": "Fastfood", "valor": 4590 },
+    { "id": 3, "mes": "2027-01", "data": "2027-01-15", "descricao": "Farmácia", "categoria": "Farmácia", "valor": 6320 }
+  ],
+  "extras": []
+}
