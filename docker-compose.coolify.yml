@@ -1,0 +1,34 @@
+# Compose de produção para o Coolify.
+# Diferente do docker-compose.yml: não publica portas (o proxy do Coolify roteia o tráfego)
+# e as senhas do banco e do JWT são geradas pelo próprio Coolify (variáveis SERVICE_*).
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_FQDN_APP_3000
+      - DATABASE_URL=postgres://controle:${SERVICE_PASSWORD_DB}@db:5432/controle
+      - JWT_SECRET=${SERVICE_PASSWORD_64_JWT}
+      - USUARIO_NOME=${USUARIO_NOME:-Eu}
+      - USUARIO_EMAIL=${USUARIO_EMAIL}
+      - USUARIO_SENHA=${USUARIO_SENHA}
+      - COOKIE_SECURE=${COOKIE_SECURE:-true}
+      - PROXIES=${PROXIES:-1}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=controle
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_DB}
+      - POSTGRES_DB=controle
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U controle"]
+      interval: 5s
+      retries: 10
+volumes:
+  dados:
