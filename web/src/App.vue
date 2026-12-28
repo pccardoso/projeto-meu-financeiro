@@ -34,7 +34,17 @@ onMounted(() => document.addEventListener('keydown', teclas));
 onUnmounted(() => document.removeEventListener('keydown', teclas));
 
 const voltou = () => { if (document.visibilityState === 'visible' && estado.sessao === 'dentro' && !estado.edicao && !estado.editarCarteira && !estado.editarMeta) void carregar(); };
-onMounted(() => { void carregar(); document.addEventListener('visibilitychange', voltou); });
+// Aviso tocado: o app abre (ou volta) na tela que o aviso indica.
+const TELAS_VALIDAS = ['inicio', 'contas', 'calendario', 'comparar', 'carteira', 'metas', 'ajustes'];
+function abrirTela(tela: string | null) { if (tela && TELAS_VALIDAS.includes(tela)) irPara(tela as Parameters<typeof irPara>[0]); }
+const doAviso = (e: MessageEvent) => { if (e.data?.tipo === 'abrir') { abrirTela(e.data.tela); void carregar(); } };
+onMounted(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.has('tela')) { abrirTela(params.get('tela')); history.replaceState(null, '', '/'); }
+  navigator.serviceWorker?.addEventListener('message', doAviso);
+  void carregar(); document.addEventListener('visibilitychange', voltou);
+});
+onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', doAviso));
 onUnmounted(() => document.removeEventListener('visibilitychange', voltou));
 
 function lancar() {
@@ -194,7 +204,7 @@ const TELAS = [
   .itens { flex: none; grid-template-columns: 1fr !important; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .itens button { min-height: 60px; border-radius: 16px; font-size: .7rem; }
   .itens .so-grande { display: grid; }
-  .mais, .veu, .bandeja { display: none; }
+  .itens .mais, .veu, .bandeja { display: none; }
   .tema { display: grid; place-items: center; margin-top: auto; min-height: 48px; border-radius: 14px; }
   .tema:hover { background: var(--trilho); }
   .tema :deep(.rotulo-tema) { display: none; }

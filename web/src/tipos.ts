@@ -43,3 +43,6 @@ export interface Comparativo {
   meses: MesComparado[];
   geral: { de: string; ate: string; meses: number; total: number; mediaMensal: number; categorias: { nome: string; valor: number; media: number; meses: number }[] };
 }
+
+export interface EstadoAvisos { disponivel: boolean; chave: string | null; diario: boolean; semanal: boolean; mensal: boolean; hora: number; aparelhos: number }
+export interface AvisoMontado { titulo: string; corpo: string; tela: string; tag: string }

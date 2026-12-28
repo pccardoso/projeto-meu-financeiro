@@ -49,7 +49,7 @@ export function calcularMes(d: Dados, mes: string) {
   return { mes, salario, extras, entrou, fixas, parceladas, gastos, totais, saiu, sobra: entrou - saiu };
 }
 
-function somarPorCategoria(m: ReturnType<typeof calcularMes>) {
+export function somarPorCategoria(m: ReturnType<typeof calcularMes>) {
   const porCategoria = new Map<string, number>();
   for (const i of [...m.fixas, ...m.parceladas, ...m.gastos])
     porCategoria.set(i.categoria, (porCategoria.get(i.categoria) ?? 0) + i.valor);
