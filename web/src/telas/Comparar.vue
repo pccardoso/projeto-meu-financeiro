@@ -139,7 +139,8 @@ const periodo = computed(() => {
         </div>
         <div class="colunas" :style="{ '--frac': (mediaMeses / maiorMes) * 0.88 }">
           <i v-if="c.meses.length > 1" class="linha-media" aria-hidden="true" />
-          <button v-for="m in c.meses" :key="m.mes" class="coluna" :class="{ ativa: m.mes === atual.mes }" :aria-label="`${mesAno(m.mes)}: saíram ${dinheiro(m.saiu)}`" :aria-current="m.mes === atual.mes ? 'date' : undefined" @click="m.mes !== atual.mes && carregar(m.mes)">
+          <button v-for="(m, i) in c.meses" :key="m.mes" class="coluna" :class="{ ativa: m.mes === atual.mes, ponta: i === 0 && c.meses.length > 1, fim: i === c.meses.length - 1 && c.meses.length > 1 }"
+            :style="{ '--f': (m.saiu / maiorMes) * 0.88 }" :aria-label="`${mesAno(m.mes)}: saíram ${dinheiro(m.saiu)}`" :aria-current="m.mes === atual.mes ? 'date' : undefined" @click="m.mes !== atual.mes && carregar(m.mes)">
             <span class="area">
               <span class="coluna-valor num">{{ dinheiroCurto(m.saiu) }}</span>
               <span class="pilha" :style="{ height: pronto ? altura(m.saiu) : '0%' }">
@@ -149,6 +150,11 @@ const periodo = computed(() => {
               </span>
             </span>
             <span class="coluna-mes">{{ mesCurto(m.mes) }}</span>
+            <span class="coluna-dica" aria-hidden="true">
+              <strong>{{ mesAno(m.mes) }}</strong>
+              <span v-for="t in TIPOS" :key="t.id"><i :class="t.id" />{{ t.nome }}<b class="num">{{ dinheiroCurto(m.totais[t.id]) }}</b></span>
+              <span class="cd-total">Total<b class="num">{{ dinheiro(m.saiu) }}</b></span>
+            </span>
           </button>
         </div>
         <p class="legenda"><span><i class="fixas" />Fixas</span><span><i class="parceladas" />Parcelas</span><span><i class="gastos" />Dia a dia</span><span class="dica suave">Toque num mês para abrir</span></p>
@@ -272,7 +278,43 @@ const periodo = computed(() => {
 .pilha i { display: block; flex-basis: 0; min-height: 0; }
 .pilha .fixas { background: var(--fixas); } .pilha .parceladas { background: var(--parceladas); } .pilha .gastos { background: var(--gastos); }
 .coluna-mes { align-self: center; font-size: .76rem; font-weight: 560; color: var(--suave); text-transform: capitalize; }
-.coluna:hover .pilha { opacity: .7; }
+.coluna { position: relative; }
+.pilha { transition: height .9s cubic-bezier(.2, .8, .2, 1), opacity .2s, transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s; }
+.coluna:hover .pilha, .coluna:focus-visible .pilha { opacity: 1; transform: translateY(-5px) scaleX(1.08); box-shadow: 0 14px 24px -12px color-mix(in srgb, var(--fixas) 75%, transparent); }
+.coluna:hover .coluna-valor, .coluna:hover .coluna-mes { color: var(--tinta); }
+.colunas:has(.coluna:hover) .coluna:not(:hover) .pilha { opacity: .22; }
+/* Detalhe do mês sob o mouse, logo acima da coluna */
+.coluna-dica { position: absolute; z-index: 3; left: 50%; bottom: calc(28px + (100% - 28px) * var(--f, 0) + 30px); display: grid; gap: 3px; min-width: 150px;
+  padding: 9px 12px; border-radius: 12px; text-align: left; font-size: .76rem; color: var(--suave); white-space: nowrap; pointer-events: none;
+  background: var(--cartao); box-shadow: var(--sombra-alta), inset 0 0 0 1px var(--linha);
+  opacity: 0; transform: translate(-50%, 6px); transition: opacity .18s, transform .22s cubic-bezier(.2, .8, .2, 1); }
+.coluna.ponta .coluna-dica { transform: translate(-20%, 6px); } .coluna.fim .coluna-dica { transform: translate(-80%, 6px); }
+.coluna:hover .coluna-dica, .coluna:focus-visible .coluna-dica { opacity: 1; transform: translate(-50%, 0); }
+.coluna.ponta:hover .coluna-dica, .coluna.ponta:focus-visible .coluna-dica { transform: translate(-20%, 0); }
+.coluna.fim:hover .coluna-dica, .coluna.fim:focus-visible .coluna-dica { transform: translate(-80%, 0); }
+.coluna-dica strong { margin-bottom: 2px; font-size: .82rem; font-weight: 650; color: var(--tinta); text-transform: capitalize; }
+.coluna-dica span { display: flex; align-items: center; gap: 6px; }
+.coluna-dica i { width: 7px; height: 7px; border-radius: 2px; }
+.coluna-dica .fixas { background: var(--fixas); } .coluna-dica .parceladas { background: var(--parceladas); } .coluna-dica .gastos { background: var(--gastos); }
+.coluna-dica b { margin-left: auto; padding-left: 12px; font-weight: 620; color: var(--tinta); }
+.cd-total { margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--linha); }
+
+/* Barras das outras seções: brilho e engrossam ao passar o mouse */
+.raia-trilho, .divergente, .rk-barra, .campea-barra { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.raia-trilho i, .divergente i, .rk-barra i, .campea-barra i { transition: width .9s cubic-bezier(.2, .8, .2, 1), filter .25s, box-shadow .25s; }
+.raia:hover .raia-trilho { transform: scaleY(1.25); }
+.raia:hover .raia-trilho i { filter: brightness(1.1); box-shadow: 0 0 14px -2px color-mix(in srgb, var(--tom) 50%, transparent); }
+.categorias li, .ranking li { transition: background .2s; border-radius: 12px; }
+.categorias li:hover, .ranking li:hover { background: color-mix(in srgb, var(--trilho) 60%, transparent); }
+.categorias li:hover .divergente { transform: scaleY(1.4); }
+.subiu:hover .divergente i { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--subiu) 60%, transparent); }
+.caiu:hover .divergente i { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--caiu) 60%, transparent); }
+.ranking li:hover .rk-barra { transform: scaleY(1.6); }
+.ranking li:hover .rk-barra i { filter: brightness(1.15) saturate(1.3); }
+.campea:hover .campea-barra { transform: scaleY(1.3); }
+.campea:hover .campea-barra i { box-shadow: 0 0 14px -2px color-mix(in srgb, var(--acento) 60%, transparent); }
+.campea::after { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.campea:hover::after { transform: scale(1.15) rotate(10deg); }
 .coluna.ativa .pilha { opacity: 1; box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--fixas) 70%, transparent); }
 .coluna.ativa .coluna-valor, .coluna.ativa .coluna-mes { color: var(--tinta); font-weight: 680; }
 .coluna.ativa { cursor: default; }
@@ -334,7 +376,7 @@ const periodo = computed(() => {
 .esqueleto .cartao { height: 220px; animation: piscar 1.2s ease-in-out infinite alternate; }
 @keyframes piscar { to { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) {
-  .raia-trilho i, .pilha, .divergente i, .campea-barra i, .rk-barra i { transition: none; }
+  .raia-trilho i, .pilha, .divergente i, .campea-barra i, .rk-barra i, .coluna-dica, .raia-trilho, .divergente, .rk-barra, .campea-barra, .campea::after { transition: none; }
 }
 
 @media (min-width: 720px) {
