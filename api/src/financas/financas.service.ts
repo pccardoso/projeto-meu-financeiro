@@ -2,7 +2,7 @@ import { Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DataSource, EntityManager, EntityTarget, MoreThanOrEqual, ObjectLiteral } from 'typeorm';
-import { Dados, resumir, salarioNoMes, somarMes } from './calculo';
+import { comparar, Dados, resumir, salarioNoMes, somarMes } from './calculo';
 import { ConfigDto, FixaDto } from './dto';
 import { Carteira, Config, Extra, Fixa, FixaAjuste, Gasto, Limite, Meta, Parcelada, Salario } from './entidades';
 
@@ -66,6 +66,13 @@ export class FinancasService implements OnApplicationBootstrap {
     const hoje = mesAtual();
     const padrao = hoje < d.config.mesInicial ? d.config.mesInicial : hoje;
     return resumir(d, !mes || mes < d.config.mesInicial ? padrao : mes, hoje);
+  }
+
+  async comparativo(mes?: string) {
+    const d = await this.dados();
+    const hoje = mesAtual();
+    const padrao = hoje < d.config.mesInicial ? d.config.mesInicial : hoje;
+    return comparar(d, !mes || mes < d.config.mesInicial ? padrao : mes);
   }
 
   criar<T extends ObjectLiteral>(tipo: EntityTarget<T>, dto: object) {

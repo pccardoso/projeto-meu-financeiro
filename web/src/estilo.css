@@ -13,16 +13,16 @@
   --fonte: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --raio: 20px;
   --lateral: 0px;
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #0a0e17; --cartao: #121826; --tinta: #eef2f9; --suave: #94a0b4; --linha: #1f2838; --trilho: #1a2231;
-    --acento: #6b8bff; --acento-forte: #86a0ff; --acento-suave: #18223d; --sobre-acento: #0a0e17;
-    --fixas: #6b8bff; --parceladas: #a68cff; --gastos: #f5b65a; --entradas: #47c6e8; --negativo: #ff7b80;
-    --sombra: 0 1px 0 rgb(255 255 255 / .02) inset, 0 4px 16px -6px rgb(0 0 0 / .5);
-    --sombra-alta: 0 24px 48px -16px rgb(0 0 0 / .7);
-  }
+/* Tema escuro: escolhido em Ajustes ou, no automático, seguindo o sistema (ver public/tema.js e tema.ts). */
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --fundo: #0a0e17; --cartao: #121826; --tinta: #eef2f9; --suave: #94a0b4; --linha: #1f2838; --trilho: #1a2231;
+  --acento: #6b8bff; --acento-forte: #86a0ff; --acento-suave: #18223d; --sobre-acento: #0a0e17;
+  --fixas: #6b8bff; --parceladas: #a68cff; --gastos: #f5b65a; --entradas: #47c6e8; --negativo: #ff7b80;
+  --sombra: 0 1px 0 rgb(255 255 255 / .02) inset, 0 4px 16px -6px rgb(0 0 0 / .5);
+  --sombra-alta: 0 24px 48px -16px rgb(0 0 0 / .7);
 }
 @media (min-width: 720px) { :root { --lateral: 88px; } }
 @media (min-width: 1120px) { :root { --lateral: 248px; } }

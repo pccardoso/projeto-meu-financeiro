@@ -9,6 +9,8 @@ export class FinancasController {
 
   @Get('resumo') atual() { return this.s.resumo(); }
   @Get('resumo/:mes') resumo(@Param() p: MesParam) { return this.s.resumo(p.mes); }
+  @Get('comparativo') comparativoAtual() { return this.s.comparativo(); }
+  @Get('comparativo/:mes') comparativo(@Param() p: MesParam) { return this.s.comparativo(p.mes); }
   @Get('backup') backup() { return this.s.dados(); }
 
   @Get('config') async config() { return (await this.s.dados()).config; }
