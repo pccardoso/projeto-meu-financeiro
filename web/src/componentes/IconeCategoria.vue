@@ -42,7 +42,5 @@ const i = computed(() => iconeDe(props.nome));
 .icone-cat { display: grid; place-items: center; flex: none; width: var(--t); height: var(--t); border-radius: 32%;
   color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--cartao)); }
 svg { width: 52%; height: 52%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-@media (prefers-color-scheme: dark) {
-  .icone-cat { color: color-mix(in srgb, var(--c) 70%, #fff); background: color-mix(in srgb, var(--c) 20%, var(--cartao)); }
-}
+:global([data-tema='escuro'] .icone-cat) { color: color-mix(in srgb, var(--c) 70%, #fff); background: color-mix(in srgb, var(--c) 20%, var(--cartao)); }
 </style>

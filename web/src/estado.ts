@@ -2,7 +2,7 @@ import { reactive } from 'vue';
 import type { Carteira, Edicao, Meta, Resumo, Usuario } from './tipos';
 
 export type Aba = 'gastos' | 'fixas' | 'parceladas' | 'entradas';
-export type Tela = 'inicio' | 'contas' | 'calendario' | 'carteira' | 'metas' | 'ajustes';
+export type Tela = 'inicio' | 'contas' | 'calendario' | 'comparar' | 'carteira' | 'metas' | 'ajustes';
 export const estado = reactive({
   sessao: 'verificando' as 'verificando' | 'fora' | 'dentro',
   tela: 'inicio' as Tela,

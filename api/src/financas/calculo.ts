@@ -106,3 +106,34 @@ export function resumir(d: Dados, mes: string, mesAtual: string, mesesProjecao =
     }),
   };
 }
+
+/**
+ * Comparativo: os últimos meses até `mes` (para o gráfico e o mês a mês)
+ * e o total por categoria somando todos os meses desde o início até `mes` (o "no geral").
+ */
+export function comparar(d: Dados, mes: string, quantos = 6) {
+  const inicio = d.config.mesInicial;
+  const meses: { mes: string; saiu: number; entrou: number; sobra: number; totais: { fixas: number; parceladas: number; gastos: number }; categorias: { nome: string; valor: number }[] }[] = [];
+  const geral = new Map<string, number>(), presenca = new Map<string, number>();
+  let total = 0, contados = 0;
+  for (let m = inicio; m <= mes; m = somarMes(m, 1)) {
+    const r = calcularMes(d, m);
+    const cats = somarPorCategoria(r);
+    for (const [nome, valor] of cats) if (valor > 0) { geral.set(nome, (geral.get(nome) ?? 0) + valor); presenca.set(nome, (presenca.get(nome) ?? 0) + 1); }
+    total += r.saiu; contados++;
+    if (indice(mes) - indice(m) < quantos)
+      meses.push({
+        mes: m, saiu: r.saiu, entrou: r.entrou, sobra: r.sobra, totais: r.totais,
+        categorias: [...cats].map(([nome, valor]) => ({ nome, valor })).filter((c) => c.valor > 0).sort((a, b) => b.valor - a.valor),
+      });
+  }
+  const n = Math.max(1, contados);
+  return {
+    mes, meses,
+    geral: {
+      de: inicio, ate: mes, meses: contados, total, mediaMensal: Math.round(total / n),
+      categorias: [...geral].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+        .map(([nome, valor]) => ({ nome, valor, media: Math.round(valor / n), meses: presenca.get(nome) ?? 0 })),
+    },
+  };
+}

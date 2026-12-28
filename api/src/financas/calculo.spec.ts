@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { calcularMes, Dados, numeroNoMes, resumir, resumirCarteiras, somarMes, valorMeu } from './calculo';
+import { calcularMes, comparar, Dados, numeroNoMes, resumir, resumirCarteiras, somarMes, valorMeu } from './calculo';
 
 const dados = (): Dados => ({
   config: { id: 1, mesInicial: '2027-01', guardado: 100000, guardadoMes: '2027-01', estimativaDiaADia: 20000 },
@@ -58,4 +58,15 @@ test('comparação com o mês anterior, limites e metas', () => {
   assert.equal(resumir(dados(), '2027-01', '2027-01', 1).anterior, null);
   assert.deepEqual(r.limites[0], { categoria: 'Fastfood', valor: 25000, gasto: 0 });
   assert.equal(r.metas[0].porMes, 25000); // faltam 1.000,00 em 4 meses (jan a abr)
+});
+
+test('comparativo: meses em ordem, geral soma tudo até o mês', () => {
+  const d = dados();
+  const c = comparar(d, '2027-03', 2);
+  assert.deepEqual(c.meses.map((m) => m.mes), ['2027-02', '2027-03']);
+  assert.equal(c.geral.meses, 3);
+  const soma = ['2027-01', '2027-02', '2027-03'].reduce((t, m) => t + calcularMes(d, m).saiu, 0);
+  assert.equal(c.geral.total, soma);
+  assert.equal(c.geral.categorias.reduce((t, x) => t + x.valor, 0), soma);
+  assert.ok(c.geral.categorias.every((x, i, l) => i === 0 || l[i - 1].valor >= x.valor));
 });

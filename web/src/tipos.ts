@@ -31,3 +31,15 @@ export type Edicao =
   | { tipo: 'fixa'; item?: Fixa } | { tipo: 'parcelada'; item?: Parcelada };
 
 export interface Usuario { nome: string; email: string; foto: string | null }
+
+export interface MesComparado {
+  mes: string; saiu: number; entrou: number; sobra: number;
+  totais: { fixas: number; parceladas: number; gastos: number };
+  categorias: { nome: string; valor: number }[];
+}
+export interface Comparativo {
+  mes: string;
+  /** Até 6 meses, do mais antigo ao `mes`. */
+  meses: MesComparado[];
+  geral: { de: string; ate: string; meses: number; total: number; mediaMensal: number; categorias: { nome: string; valor: number; media: number; meses: number }[] };
+}

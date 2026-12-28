@@ -159,9 +159,13 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 
     <!-- Coluna lateral: parcelas acabando + últimos gastos -->
     <div class="lateral">
-      <section v-if="insights.length" class="cartao insights" aria-labelledby="ins-titulo">
-        <div class="cartao-topo"><h2 id="ins-titulo">Comparado a {{ nomeMes(r.anterior!.mes) }}</h2></div>
-        <ul>
+      <section class="cartao insights" aria-labelledby="ins-titulo">
+        <div class="cartao-topo">
+          <h2 id="ins-titulo">{{ r.anterior ? `Comparado a ${nomeMes(r.anterior.mes)}` : 'Comparativo' }}</h2>
+          <button class="link" @click="irPara('comparar')">Ver comparativo</button>
+        </div>
+        <p v-if="!insights.length" class="suave ins-vazio">{{ r.anterior ? `Gastos parecidos com os de ${nomeMes(r.anterior.mes)}.` : 'Veja a evolução dos meses e onde você mais gasta no geral.' }}</p>
+        <ul v-else>
           <li v-for="n in insights" :key="n.id" :class="{ sobe: n.sobe }">
             <span class="seta" aria-hidden="true"><svg class="icone" viewBox="0 0 24 24"><path :d="n.sobe ? 'M7 17 17 7M9 7h8v8' : 'M7 7l10 10M17 9v8H9'" /></svg></span>
             <span class="ins-texto">{{ n.texto }}</span><small class="suave">{{ n.detalhe }}</small>
@@ -355,6 +359,7 @@ const mil = (c: number) => (c / 100000).toLocaleString('pt-BR', { maximumFractio
 .seta .icone { width: 17px; height: 17px; stroke-width: 2.2; }
 .ins-texto { font-weight: 580; font-size: .93rem; }
 .insights small { font-size: .8rem; }
+.ins-vazio { font-size: .9rem; }
 
 /* ---------- Cartões e contas ---------- */
 .mini-carteiras .cartao-topo { margin-bottom: 6px; }
