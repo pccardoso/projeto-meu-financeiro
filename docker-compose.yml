@@ -9,6 +9,10 @@ services:
       USUARIO_NOME: ${USUARIO_NOME:-}
       USUARIO_EMAIL: ${USUARIO_EMAIL:-}
       USUARIO_SENHA: ${USUARIO_SENHA:-}
+      VAPID_PUBLICA: ${VAPID_PUBLICA:-}
+      VAPID_PRIVADA: ${VAPID_PRIVADA:-}
+      VAPID_CONTATO: ${VAPID_CONTATO:-}
+      FUSO: ${FUSO:-America/Fortaleza}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       PROXIES: ${PROXIES:-1}
     depends_on: { db: { condition: service_healthy } }

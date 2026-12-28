@@ -25,6 +25,18 @@ Para testar por `http://IP:3000` em casa, use `COOKIE_SECURE=false` e `PROXIES=0
 Aponte para o `Dockerfile`, crie um PostgreSQL e defina `DATABASE_URL`, `JWT_SECRET`, `USUARIO_EMAIL`, `USUARIO_SENHA` e, se quiser, `USUARIO_NOME`.
 A porta vem de `PORT`. Se o banco exigir SSL, use `DB_SSL=true`. Se o certificado do banco for autoassinado, use também `DB_SSL_VERIFICAR=false`.
 
+## Avisos no celular
+
+O app manda avisos pelo **Web Push** do próprio navegador, sem Firebase nem conta extra:
+
+- **Fim do dia:** quanto saiu hoje, o que vence amanhã e limites estourados.
+- **Domingo:** a semana no dia a dia, comparada com a anterior.
+- **Dia 1:** como o mês anterior fechou.
+
+Para ligar, gere as chaves uma vez com `npx web-push generate-vapid-keys` e defina `VAPID_PUBLICA`, `VAPID_PRIVADA` e `VAPID_CONTATO` (`mailto:voce@exemplo.com`). Depois, em **Ajustes > Avisos no celular**, toque em *Ligar avisos neste aparelho* e escolha os avisos e o horário. `FUSO` (padrão `America/Fortaleza`) define o "hoje" e a hora dos avisos.
+
+Precisa de HTTPS (ou `localhost`). No iPhone, os avisos só funcionam com o app instalado na tela de início (iOS 16.4 ou mais novo). Não troque as chaves depois de ligar: os aparelhos inscritos param de receber e precisam ligar de novo.
+
 ## Pôr no celular
 
 Abra o endereço no navegador e escolha **Adicionar à tela de início** (Android: menu do Chrome. iPhone: Compartilhar, no Safari).

@@ -2,12 +2,16 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { AuthController, AuthGuard, Publico, segredo } from './auth/auth';
+import { AvisosController, AvisosService } from './avisos/avisos';
+import { ENTIDADES_AVISOS } from './avisos/entidades';
+import { Avisos1767400000000 } from './database/1767400000000-avisos';
 import { Inicial1767000000000 } from './database/1767000000000-inicial';
 import { DiaVencimento1767100000000 } from './database/1767100000000-dia-vencimento';
 import { CarteirasLimitesMetas1767200000000 } from './database/1767200000000-carteiras-limites-metas';
@@ -35,14 +39,15 @@ class SaudeController {
     ConfigModule.forRoot({ envFilePath: ['.env', '../.env'], validate: validar }),
     TypeOrmModule.forRootAsync({
       useFactory: () => ({
-        type: 'postgres', url: process.env.DATABASE_URL, entities: ENTIDADES,
+        type: 'postgres', url: process.env.DATABASE_URL, entities: [...ENTIDADES, ...ENTIDADES_AVISOS],
         ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: process.env.DB_SSL_VERIFICAR !== 'false' } : false,
-        migrations: [Inicial1767000000000, DiaVencimento1767100000000, CarteirasLimitesMetas1767200000000, Usuario1767300000000], migrationsRun: true, synchronize: false,
+        migrations: [Inicial1767000000000, DiaVencimento1767100000000, CarteirasLimitesMetas1767200000000, Usuario1767300000000, Avisos1767400000000], migrationsRun: true, synchronize: false,
       }),
     }),
     JwtModule.registerAsync({
       useFactory: () => ({ secret: segredo(), signOptions: { algorithm: 'HS256', expiresIn: AuthController.expira } }),
     }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ limit: 100, ttl: 60_000 }]),
     ServeStaticModule.forRoot({
       rootPath: process.env.WEB_DIR || join(process.cwd(), 'public'), exclude: ['/api/{*rota}'],
@@ -52,7 +57,7 @@ class SaudeController {
       },
     }),
   ],
-  controllers: [AuthController, FinancasController, SaudeController],
-  providers: [FinancasService, { provide: APP_GUARD, useClass: AuthGuard }],
+  controllers: [AuthController, FinancasController, AvisosController, SaudeController],
+  providers: [FinancasService, AvisosService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

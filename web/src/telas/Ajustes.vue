@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import CampoDinheiro from '../componentes/CampoDinheiro.vue';
+import Avisos from '../componentes/Avisos.vue';
 import Perfil from '../componentes/Perfil.vue';
 import { tema, type Tema } from '../tema';
 import { api, avisar, carregar, estado } from '../estado';
@@ -52,6 +53,7 @@ async function sair() {
   <div class="ajustes">
     <h1>Perfil e ajustes</h1>
     <Perfil />
+    <Avisos />
     <section class="cartao aparencia" aria-labelledby="ajustes-aparencia">
       <h2 id="ajustes-aparencia">Aparência</h2>
       <div class="temas" role="radiogroup" aria-labelledby="ajustes-aparencia">
@@ -118,6 +120,6 @@ code { font-size: .86em; padding: 1px 6px; border-radius: 6px; background: var(-
   .ajustes { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: 20px; }
   h1 { grid-column: 1 / -1; font-size: 2.25rem; }
   .principal form { max-width: 520px; }
-  .ajustes > :deep(.perfil) { grid-row: span 3; }
+  .ajustes > :deep(.perfil) { grid-row: span 4; }
 }
 </style>
