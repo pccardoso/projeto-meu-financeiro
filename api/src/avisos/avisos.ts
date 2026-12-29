@@ -8,7 +8,16 @@ import webpush from 'web-push';
 import { somarMes } from '../financas/calculo';
 import { FinancasService } from '../financas/financas.service';
 import { AvisoConfig, InscricaoPush } from './entidades';
-import { Aviso, agoraNoFuso, avisoDiario, avisoMensal, avisoSemanal } from './mensagens';
+import { Aviso, agoraNoFuso, avisoCarteiras, avisoDiario, avisoMensal, avisoSemanal, diasEntre } from './mensagens';
+
+/** O aviso dos cartões e contas sai sempre neste horário, dia sim, dia não. */
+export const HORA_CARTEIRAS = 8;
+/**
+ * Deve sair agora? Só de manhã (8h até antes do meio-dia, para cobrir um servidor reiniciando às 8h)
+ * e quando o último foi há 2 dias ou mais (ou nunca saiu).
+ */
+export const carteirasAgora = (ultimo: string | null, hoje: string, hora: number) =>
+  hora >= HORA_CARTEIRAS && hora < 12 && (!ultimo || diasEntre(ultimo, hoje) >= 2);
 
 const fuso = () => process.env.FUSO || 'America/Fortaleza';
 
@@ -39,9 +48,11 @@ class ConfigAvisosDto {
   @IsBoolean() diario: boolean;
   @IsBoolean() semanal: boolean;
   @IsBoolean() mensal: boolean;
+  @IsBoolean() carteiras: boolean;
   @IsInt() @Min(0, { message: 'Escolha uma hora entre 0 e 23.' }) @Max(23, { message: 'Escolha uma hora entre 0 e 23.' }) hora: number;
 }
-class TesteDto { @IsIn(['diario', 'semanal', 'mensal']) tipo: 'diario' | 'semanal' | 'mensal'; }
+type TipoAviso = 'diario' | 'semanal' | 'mensal' | 'carteiras';
+class TesteDto { @IsIn(['diario', 'semanal', 'mensal', 'carteiras']) tipo: TipoAviso; }
 
 @Injectable()
 export class AvisosService {
@@ -63,7 +74,7 @@ export class AvisosService {
     const c = await this.config();
     return {
       disponivel: this.disponivel, chave: this.disponivel ? process.env.VAPID_PUBLICA : null,
-      diario: c.diario, semanal: c.semanal, mensal: c.mensal, hora: c.hora, aparelhos: await this.inscricoes.count(),
+      diario: c.diario, semanal: c.semanal, mensal: c.mensal, carteiras: c.carteiras, hora: c.hora, horaCarteiras: HORA_CARTEIRAS, aparelhos: await this.inscricoes.count(),
     };
   }
   async salvarConfig(d: ConfigAvisosDto) {
@@ -100,11 +111,12 @@ export class AvisosService {
   }
 
   /** Monta o aviso de um tipo com os dados de agora (usado pelo agendador e pelo botão de teste). */
-  async montar(tipo: 'diario' | 'semanal' | 'mensal') {
+  async montar(tipo: TipoAviso) {
     const d = await this.financas.dados();
     const agora = agoraNoFuso(fuso());
     if (tipo === 'diario') return avisoDiario(d, agora.data);
     if (tipo === 'semanal') return avisoSemanal(d, agora.data);
+    if (tipo === 'carteiras') return avisoCarteiras(d, agora.data);
     return avisoMensal(d, somarMes(agora.mes, -1)) ?? { titulo: 'Resumo do mês', corpo: 'O primeiro mês registrado ainda não fechou. O resumo chega no dia 1.', tela: 'comparar', tag: 'mensal' };
   }
 
@@ -117,9 +129,16 @@ export class AvisosService {
     if (!this.disponivel || !(await this.inscricoes.count())) return;
     const c = await this.config();
     const agora = agoraNoFuso(fuso());
+    const marcar = (campo: Partial<AvisoConfig>) => this.configs.update({ id: 1 }, campo);
+
+    // Cartões e contas: horário fixo, independente do horário dos outros avisos.
+    if (c.carteiras && carteirasAgora(c.ultimoCarteiras, agora.data, agora.hora)) {
+      await marcar({ ultimoCarteiras: agora.data });
+      await this.enviar(avisoCarteiras(await this.financas.dados(), agora.data));
+    }
+
     if (agora.hora < c.hora) return;
     const d = await this.financas.dados();
-    const marcar = (campo: Partial<AvisoConfig>) => this.configs.update({ id: 1 }, campo);
 
     if (c.diario && c.ultimoDiario !== agora.data) {
       await marcar({ ultimoDiario: agora.data });

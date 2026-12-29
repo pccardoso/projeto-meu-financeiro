@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Dados } from '../financas/calculo';
-import { endpointPermitido } from './avisos';
-import { agoraNoFuso, avisoDiario, avisoMensal, avisoSemanal, somarDias } from './mensagens';
+import { carteirasAgora, endpointPermitido } from './avisos';
+import { agoraNoFuso, avisoCarteiras, avisoDiario, avisoMensal, avisoSemanal, diasEntre, somarDias } from './mensagens';
 
 const g = (id: number, data: string, valor: number, categoria = 'Fastfood', descricao = '') =>
   ({ id, mes: data.slice(0, 7), data, descricao, categoria, valor, carteiraId: null });
@@ -67,4 +67,35 @@ test('só aceita endereços dos serviços de push conhecidos', () => {
   assert.ok(!endpointPermitido('https://169.254.169.254/latest'));
   assert.ok(!endpointPermitido('https://evil.com/fcm.googleapis.com'));
   assert.ok(!endpointPermitido('https://fcm.googleapis.com.evil.com/x'));
+});
+
+test('aviso das carteiras: total do mês por cartão, fatura perto de vencer e limite apertado', () => {
+  const d = dados();
+  d.gastos = d.gastos.map((x) => (x.mes === '2027-02' ? { ...x, carteiraId: 1 } : x)); // 510,00 no Itaú
+  d.fixas[0].carteiraId = 1; // + 99,90
+  d.carteiras![0].limite = 70000; // 609,90 de 700,00 = 87%
+  d.carteiras!.push({ id: 2, nome: 'Nubank', tipo: 'credito', cor: '#000', diaVencimento: 20, diaFechamento: 13, limite: null, ativa: true });
+  const a = avisoCarteiras(d, '2027-02-14');
+  assert.equal(a.titulo, 'Cartões e contas em fevereiro: R$ 609,90');
+  assert.match(a.corpo, /^Itaú R\$ 609,90\./);
+  assert.match(a.corpo, /Fatura vence: Itaú amanhã\./);
+  assert.match(a.corpo, /Itaú usa 87% do limite\./);
+  assert.doesNotMatch(a.corpo, /Nubank/); // sem nada lançado no mês
+  assert.equal(a.tela, 'carteira');
+});
+
+test('aviso das carteiras sem lançamentos no mês', () => {
+  const a = avisoCarteiras(dados(), '2027-02-14');
+  assert.equal(a.titulo, 'Seus cartões e contas');
+  assert.match(a.corpo, /Nada lançado/);
+});
+
+test('aviso das carteiras: dia sim, dia não, só de manhã', () => {
+  assert.equal(carteirasAgora(null, '2027-02-14', 8), true);
+  assert.equal(carteirasAgora(null, '2027-02-14', 7), false);
+  assert.equal(carteirasAgora(null, '2027-02-14', 15), false);
+  assert.equal(carteirasAgora('2027-02-14', '2027-02-15', 8), false);
+  assert.equal(carteirasAgora('2027-02-14', '2027-02-16', 8), true);
+  assert.equal(carteirasAgora('2027-02-27', '2027-03-01', 9), true); // atravessa o fim do mês
+  assert.equal(diasEntre('2027-02-27', '2027-03-01'), 2);
 });

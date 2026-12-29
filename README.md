@@ -32,6 +32,7 @@ O app manda avisos pelo **Web Push** do próprio navegador, sem Firebase nem con
 - **Fim do dia:** quanto saiu hoje, o que vence amanhã e limites estourados.
 - **Domingo:** a semana no dia a dia, comparada com a anterior.
 - **Dia 1:** como o mês anterior fechou.
+- **Cartões e contas (dia sim, dia não, às 8h):** quanto cada cartão ou conta já soma no mês, faturas que vencem nos próximos 3 dias e limites a partir de 80%. Esse horário é fixo; se o servidor estiver fora do ar às 8h, o aviso sai assim que ele voltar, até o meio-dia.
 
 Para ligar, gere as chaves uma vez com `npx web-push generate-vapid-keys` e defina `VAPID_PUBLICA`, `VAPID_PRIVADA` e `VAPID_CONTATO` (`mailto:voce@exemplo.com`). Depois, em **Ajustes > Avisos no celular**, toque em *Ligar avisos neste aparelho* e escolha os avisos e o horário. `FUSO` (padrão `America/Fortaleza`) define o "hoje" e a hora dos avisos.
 

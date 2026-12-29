@@ -16,10 +16,12 @@ export class AvisoConfig {
   @Column() diario: boolean;
   @Column() semanal: boolean;
   @Column() mensal: boolean;
+  @Column() carteiras: boolean;
   @Column({ type: 'smallint' }) hora: number;
   @Column({ name: 'ultimo_diario', type: 'char', length: 10, nullable: true }) ultimoDiario: string | null;
   @Column({ name: 'ultimo_semanal', type: 'char', length: 10, nullable: true }) ultimoSemanal: string | null;
   @Column({ name: 'ultimo_mensal', type: 'char', length: 7, nullable: true }) ultimoMensal: string | null;
+  @Column({ name: 'ultimo_carteiras', type: 'char', length: 10, nullable: true }) ultimoCarteiras: string | null;
 }
 
 export const ENTIDADES_AVISOS = [InscricaoPush, AvisoConfig];

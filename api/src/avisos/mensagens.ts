@@ -1,4 +1,4 @@
-import { calcularMes, Dados, somarMes, somarPorCategoria } from '../financas/calculo';
+import { calcularMes, Dados, resumirCarteiras, somarMes, somarPorCategoria } from '../financas/calculo';
 
 /** Um aviso pronto para virar notificação no celular. */
 export interface Aviso { titulo: string; corpo: string; tela: string; tag: string }
@@ -24,6 +24,9 @@ export function somarDias(data: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+
+/** Quantos dias vão de uma data AAAA-MM-DD a outra. */
+export const diasEntre = (de: string, ate: string) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86_400_000);
 
 const somaValores = (l: { valor: number }[]) => l.reduce((t, x) => t + x.valor, 0);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -110,4 +113,27 @@ export function avisoMensal(d: Dados, mesFechado: string): Aviso | null {
     ? `${Maiuscula(nomeMes(mesFechado))} fechou com ${dinheiro(m.sobra)} de sobra`
     : `${Maiuscula(nomeMes(mesFechado))} fechou ${dinheiro(-m.sobra)} no vermelho`;
   return { titulo, corpo: partes.join(' '), tela: 'comparar', tag: 'mensal' };
+}
+
+/** Dia sim, dia não: quanto cada cartão ou conta já soma no mês, o que vence logo e limites apertados. */
+export function avisoCarteiras(d: Dados, data: string): Aviso {
+  const mes = data.slice(0, 7), dia = +data.slice(8, 10);
+  const cs = resumirCarteiras(d, calcularMes(d, mes)).filter((c) => c.ativa && c.total > 0).sort((a, b) => b.total - a.total);
+  if (!cs.length) {
+    return { titulo: 'Seus cartões e contas', corpo: `Nada lançado nos cartões e contas em ${nomeMes(mes)} até agora.`, tela: 'carteira', tag: 'carteiras' };
+  }
+  const total = somaValores(cs.map((c) => ({ valor: c.total })));
+  const partes = [`${cs.slice(0, 4).map((c) => `${c.nome} ${dinheiro(c.total)}`).join(', ')}${cs.length > 4 ? ` e mais ${cs.length - 4}` : ''}.`];
+
+  // Faturas que vencem nos próximos 3 dias (de hoje em diante, dentro do mês).
+  const logo = cs.filter((c) => c.tipo === 'credito' && c.diaVencimento && c.diaVencimento >= dia && c.diaVencimento - dia <= 3)
+    .map((c) => `${c.nome} ${c.diaVencimento === dia ? 'hoje' : c.diaVencimento! - dia === 1 ? 'amanhã' : `dia ${c.diaVencimento}`}`);
+  if (logo.length) partes.push(`Fatura vence: ${logo.join(', ')}.`);
+
+  // Limite usado a partir de 80%.
+  const apertado = cs.filter((c) => c.limite && c.usado / c.limite >= 0.8)
+    .map((c) => (c.usado > c.limite! ? `${c.nome} passou do limite` : `${c.nome} usa ${Math.round((c.usado / c.limite!) * 100)}% do limite`));
+  if (apertado.length) partes.push(`${apertado.slice(0, 2).join('; ')}.`);
+
+  return { titulo: `Cartões e contas em ${nomeMes(mes)}: ${dinheiro(total)}`, corpo: partes.join(' '), tela: 'carteira', tag: 'carteiras' };
 }

@@ -12,6 +12,7 @@ import { AuthController, AuthGuard, Publico, segredo } from './auth/auth';
 import { AvisosController, AvisosService } from './avisos/avisos';
 import { ENTIDADES_AVISOS } from './avisos/entidades';
 import { Avisos1767400000000 } from './database/1767400000000-avisos';
+import { AvisoCarteiras1767500000000 } from './database/1767500000000-aviso-carteiras';
 import { Inicial1767000000000 } from './database/1767000000000-inicial';
 import { DiaVencimento1767100000000 } from './database/1767100000000-dia-vencimento';
 import { CarteirasLimitesMetas1767200000000 } from './database/1767200000000-carteiras-limites-metas';
@@ -41,7 +42,7 @@ class SaudeController {
       useFactory: () => ({
         type: 'postgres', url: process.env.DATABASE_URL, entities: [...ENTIDADES, ...ENTIDADES_AVISOS],
         ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: process.env.DB_SSL_VERIFICAR !== 'false' } : false,
-        migrations: [Inicial1767000000000, DiaVencimento1767100000000, CarteirasLimitesMetas1767200000000, Usuario1767300000000, Avisos1767400000000], migrationsRun: true, synchronize: false,
+        migrations: [Inicial1767000000000, DiaVencimento1767100000000, CarteirasLimitesMetas1767200000000, Usuario1767300000000, Avisos1767400000000, AvisoCarteiras1767500000000], migrationsRun: true, synchronize: false,
       }),
     }),
     JwtModule.registerAsync({
