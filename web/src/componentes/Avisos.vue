@@ -71,13 +71,14 @@ const desativar = () => fazer('desativar', async () => {
   avisar('Avisos desligados neste aparelho');
 });
 
-const config = reactive({ diario: true, semanal: true, mensal: true, hora: 21 });
-watch(s, (v) => { if (v) Object.assign(config, { diario: v.diario, semanal: v.semanal, mensal: v.mensal, hora: v.hora }); });
+const config = reactive({ diario: true, semanal: true, mensal: true, carteiras: true, hora: 21 });
+watch(s, (v) => { if (v) Object.assign(config, { diario: v.diario, semanal: v.semanal, mensal: v.mensal, carteiras: v.carteiras, hora: v.hora }); });
 const pronto = computed(() => !!s.value);
 const salvar = () => fazer('config', async () => { s.value = await api<EstadoAvisos>('avisos', 'PUT', { ...config }); avisar('Avisos salvos'); });
-function alternar(campo: 'diario' | 'semanal' | 'mensal') { config[campo] = !config[campo]; void salvar(); }
+type Tipo = 'diario' | 'semanal' | 'mensal' | 'carteiras';
+function alternar(campo: Tipo) { config[campo] = !config[campo]; void salvar(); }
 
-const testar = (tipo: 'diario' | 'semanal' | 'mensal') => fazer(`teste-${tipo}`, async () => {
+const testar = (tipo: Tipo) => fazer(`teste-${tipo}`, async () => {
   const r = await api<{ enviados: number; aviso: AvisoMontado }>('avisos/teste', 'POST', { tipo });
   previa.value = r.aviso;
   avisar(r.enviados ? `Enviado para ${r.enviados} ${r.enviados === 1 ? 'aparelho' : 'aparelhos'}` : 'Prévia atualizada. Ligue os avisos para receber no celular.');
@@ -87,7 +88,9 @@ const TIPOS = [
   { id: 'diario', nome: 'Fim do dia', quando: 'Todo dia', texto: 'Quanto saiu hoje, o que vence amanhã e limites estourados' },
   { id: 'semanal', nome: 'Resumo da semana', quando: 'Domingo', texto: 'A semana no dia a dia, comparada com a anterior' },
   { id: 'mensal', nome: 'Fechamento do mês', quando: 'Dia 1', texto: 'Quanto saiu, quanto sobrou e onde mais gastou' },
+  { id: 'carteiras', nome: 'Cartões e contas', quando: 'Dia sim, dia não', texto: 'Quanto cada cartão já soma no mês, faturas perto de vencer e limite apertado' },
 ] as const;
+const quando = (t: (typeof TIPOS)[number]) => (t.id === 'carteiras' && s.value ? `${t.quando}, ${String(s.value.horaCarteiras).padStart(2, '0')}h` : t.quando);
 const HORAS = Array.from({ length: 24 }, (_, h) => h);
 </script>
 
@@ -127,7 +130,7 @@ const HORAS = Array.from({ length: 24 }, (_, h) => h);
       <ul class="tipos">
         <li v-for="t in TIPOS" :key="t.id">
           <div class="t-texto">
-            <span class="t-nome">{{ t.nome }} <small>{{ t.quando }}</small></span>
+            <span class="t-nome">{{ t.nome }} <small>{{ quando(t) }}</small></span>
             <span class="t-desc">{{ t.texto }}</span>
             <button class="link t-ver" :disabled="!!ocupado" @click="testar(t.id)">{{ ocupado === `teste-${t.id}` ? 'Montando…' : situacao === 'ativo' ? 'Enviar agora' : 'Ver prévia' }}</button>
           </div>
@@ -135,7 +138,7 @@ const HORAS = Array.from({ length: 24 }, (_, h) => h);
         </li>
       </ul>
       <label class="hora">
-        <span>Horário dos avisos</span>
+        <span>Horário dos outros avisos</span>
         <select v-model.number="config.hora" :disabled="!!ocupado" @change="salvar">
           <option v-for="h in HORAS" :key="h" :value="h">{{ String(h).padStart(2, '0') }}:00</option>
         </select>
